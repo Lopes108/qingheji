@@ -4,6 +4,8 @@
  */
 'use strict';
 
+require('./env'); // 加载 server/.env（零依赖，仅补充未设置的环境变量）
+
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
