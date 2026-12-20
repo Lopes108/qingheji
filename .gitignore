@@ -1,0 +1,25 @@
+# 依赖与缓存
+node_modules/
+__pycache__/
+*.pyc
+
+# 环境变量与密钥（严禁提交）
+.env
+.env.local
+*.pem
+*.key
+
+# 数据库运行数据（保留种子逻辑在代码中，不提交运行库）
+server/data/*.db
+server/data/*.db-*
+server/data/*.db-wal
+server/data/*.db-shm
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 日志
+*.log
