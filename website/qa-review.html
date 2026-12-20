@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Review QA</title></head>
+<body>
+<iframe id="frame" src="/#/agents" style="width:1280px;height:900px;border:1px solid #ddd"></iframe>
+<pre id="out">running...</pre>
+<script>
+  const out = document.getElementById('out');
+  const frame = document.getElementById('frame');
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  frame.addEventListener('load', async () => {
+    try {
+      const win = frame.contentWindow;
+      const doc = frame.contentDocument;
+      await wait(800);
+      const before = win.QH.store.getState().reviews.filter((r) => r.status === 'pending').length;
+      const button = doc.querySelector('[data-action="run-ops"]');
+      if (!button) throw new Error('run-ops button not found');
+      button.click();
+      await wait(3800);
+      const pending = win.QH.store.getState().reviews.filter((r) => r.status === 'pending').length;
+      const rows = doc.querySelectorAll('.review-row').length;
+      out.textContent = JSON.stringify({ before, pending, rows, button: !!button }, null, 2);
+    } catch (error) {
+      out.textContent = 'ERROR: ' + error.stack;
+    }
+  }, { once: true });
+</script>
+</body>
+</html>
