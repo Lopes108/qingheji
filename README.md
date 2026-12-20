@@ -4,11 +4,9 @@
 
 ## 🔗 访问信息
 
-> ⚠️ 以下地址请在完成部署后由提交者填写真实值（不要留示意图或假地址）。
-
-- **系统线上地址**：`https://<你的阿里云ECS公网IP或域名>` （待填）
+- **系统线上地址**：`http://8.163.129.102:4188`
 - **Git 仓库地址**：`https://github.com/Lopes108/qingheji`
-- **健康检查**：`https://<线上地址>/health`
+- **健康检查**：`http://8.163.129.102:4188/health`
 - **演示账号**：`demo` / `demo1234`（买家账号，可下单/收藏；另有 `admin` / `admin1234`）
 - **种子商品归属**：全部种子商品归 `seed_user` 所有，`demo` 尝试改删会返回 403，用于演示数据隔离
 
@@ -34,7 +32,7 @@
 - **鉴权**：scrypt 密码哈希 + HMAC-SHA256 签名 token
 - **测试**：Node 内置 `node:test` + `assert`（5 条）
 - **CI/CD**：GitHub Actions（lint → test → build/check → 部署）
-- **部署**：阿里云 ECS（Node 22 + Nginx 反向代理 + HTTPS）
+- **部署**：阿里云 ECS（Ubuntu 22.04 + Node 22，公网 IP + HTTP 直连 4188）
 
 > 零第三方依赖是刻意设计：本地和 CI 都不需要 `npm install`，不会因网络问题失败。
 
@@ -52,10 +50,10 @@ npm start
 
 ```bash
 curl http://127.0.0.1:4188/health
-# {"status":"ok","service":"qingheji-api","users":2,"products":8,"orders":0}
+# {"status":"ok","service":"qingheji-api","users":3,"products":8,"orders":0}
 ```
 
-首次启动会自动初始化种子数据（2 个用户 + 8 件商品），数据保存在 `server/data/qingheji.db`。
+首次启动会自动初始化种子数据（3 个用户 + 8 件商品），数据保存在 `server/data/qingheji.db`。
 
 ## 运行测试
 
@@ -89,31 +87,16 @@ qingheji-repo/
 
 ## 部署到阿里云 ECS
 
-1. 准备一台安装 Node.js 22 的 ECS，安全组放行 80/443。
-2. 拉取代码：`git clone https://github.com/Lopes108/qingheji.git && cd qingheji`
-3. 配置环境变量：`cp .env.example .env`，修改 `JWT_SECRET` 为随机串，`HOST=0.0.0.0`。
-4. 启动服务（推荐用 pm2 或 systemd 守护）：
+本次实际部署环境：阿里云 ECS（Ubuntu 22.04，2核2G，公网 IP `8.163.129.102`，Node 22），采用**公网 IP + HTTP 直连 4188** 的方式（无域名、未备案，公网 IP 属于任务书允许的"稳定公网地址"）。完整逐步命令见仓库内 `阿里云部署命令清单.md`。
+
+1. 安全组入方向放行 `22`、`80`、`4188`（授权对象 `0.0.0.0/0`）。
+2. 安装 Node 22 与 Git，拉取代码：`git clone https://github.com/Lopes108/qingheji.git && cd qingheji/server`
+3. 配置环境变量：`cp ../.env.example .env`，将 `JWT_SECRET` 改为随机串，并追加 `PORT=4188`、`HOST=0.0.0.0`（`.env` 不进仓库）。
+4. 启动服务（可配合 nohup / systemd 守护）：
    ```bash
-   cd server && node --no-warnings index.js
+   nohup node --no-warnings index.js > /tmp/qingheji.log 2>&1 &
    ```
-5. Nginx 反向代理 + Let's Encrypt 证书，配置 HTTPS（见下方示例）。
-6. 验证：`curl https://<域名>/health` 返回 `status:ok`。
-
-### Nginx 反向代理示例
-
-```nginx
-server {
-    listen 443 ssl;
-    server_name your.domain.com;
-    ssl_certificate     /etc/letsencrypt/live/your.domain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/your.domain.com/privkey.pem;
-    location / {
-        proxy_pass http://127.0.0.1:4188;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-}
-```
+5. 验证：`curl http://8.163.129.102:4188/health` 返回 `status:ok`；浏览器打开首页正常。
 
 ## CI/CD 说明
 
